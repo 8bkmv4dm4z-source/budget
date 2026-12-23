@@ -1,0 +1,19 @@
+{
+  "name": "budget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "אפליקציית PWA לניהול תקציב משותף – Cloudflare Worker + D1 + Shortcuts",
+  "workspaces": ["worker", "web"],
+  "scripts": {
+    "dev:api": "wrangler dev --port 8787",
+    "dev:web": "npm -w web run dev",
+    "build": "npm -w web run build",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "npm -w worker test",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:seed": "node scripts/seed.mjs",
+    "db:seed:remote": "node scripts/seed.mjs --remote",
+    "icons": "node scripts/icons.mjs"
+  }
+}

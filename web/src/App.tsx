@@ -1,0 +1,157 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { api } from './api';
+import type { AppState, ExpenseRow } from './types';
+import BottomNav from './components/BottomNav';
+import Dashboard from './components/Dashboard';
+import Expenses from './components/Expenses';
+import AddExpense from './components/AddExpense';
+import Stats from './components/Stats';
+import Settings from './components/Settings';
+
+export type Tab = 'home' | 'expenses' | 'add' | 'stats' | 'settings';
+
+interface AppContextValue {
+  state: AppState | null;
+  loading: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
+  tab: Tab;
+  setTab: (t: Tab) => void;
+  userId: string;
+  setUserId: (id: string) => void;
+  dark: boolean;
+  setDark: (d: boolean) => void;
+  /** פותח את גליון ההוספה – עם עסקה לצורך עריכה */
+  openAdd: (editing?: ExpenseRow | null) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp חייב להיות בתוך AppProvider');
+  return ctx;
+}
+
+export default function App() {
+  const [state, setState] = useState<AppState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('home');
+  const [adding, setAdding] = useState<{ open: boolean; editing: ExpenseRow | null }>({
+    open: false,
+    editing: null,
+  });
+
+  const [userId, setUserIdState] = useState<string>(() => localStorage.getItem('ntb-user') ?? '');
+  const setUserId = useCallback((id: string) => {
+    setUserIdState(id);
+    localStorage.setItem('ntb-user', id);
+  }, []);
+
+  const [dark, setDarkState] = useState<boolean>(() => {
+    const saved = localStorage.getItem('ntb-dark');
+    if (saved != null) return saved === '1';
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
+  });
+  const setDark = useCallback((d: boolean) => {
+    setDarkState(d);
+    localStorage.setItem('ntb-dark', d ? '1' : '0');
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
+
+  const refresh = useCallback(async () => {
+    try {
+      const s = await api.state();
+      setState(s);
+      setError(null);
+      // ברירת מחדל למשתמש: המשתמש השמור אם קיים, אחרת הראשון ברשימה
+      setUserIdState((cur) => {
+        if (cur && s.users.some((u) => u.id === cur)) return cur;
+        const first = s.users[0]?.id ?? '';
+        if (first) localStorage.setItem('ntb-user', first);
+        return first;
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'שגיאה בטעינת הנתונים');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const openAdd = useCallback((editing?: ExpenseRow | null) => {
+    setAdding({ open: true, editing: editing ?? null });
+  }, []);
+
+  const closeAdd = useCallback(() => {
+    setAdding({ open: false, editing: null });
+  }, []);
+
+  const goHome = useCallback(() => setTab('home'), []);
+
+  const renderTab = () => {
+    switch (tab) {
+      case 'home':
+        return <Dashboard />;
+      case 'expenses':
+        return <Expenses />;
+      case 'add':
+        // לשוניית "הוספה" פותחת את גליון ההוספה מעל בית
+        return <Dashboard />;
+      case 'stats':
+        return <Stats />;
+      case 'settings':
+        return <Settings />;
+    }
+  };
+
+  // פתיחת גליון כשלוחצים על "הוספה" בסרגל התחתון
+  useEffect(() => {
+    if (tab === 'add') {
+      setTab('home');
+      openAdd(null);
+    }
+  }, [tab, openAdd]);
+
+  return (
+    <AppContext.Provider
+      value={{ state, loading, error, refresh, tab, setTab, userId, setUserId, dark, setDark, openAdd }}
+    >
+      <div dir="rtl" className="min-h-dvh bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        {loading ? (
+          <div className="flex min-h-dvh items-center justify-center text-slate-400">
+            <div className="animate-pulse text-lg">טוען…</div>
+          </div>
+        ) : error && !state ? (
+          <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
+            <div className="text-4xl">😕</div>
+            <div className="font-medium">לא ניתן להתחבר לשרת</div>
+            <div className="text-sm text-slate-500">{error}</div>
+            <button
+              onClick={() => {
+                setLoading(true);
+                void refresh();
+              }}
+              className="rounded-xl bg-indigo-600 px-5 py-2.5 font-medium text-white active:scale-95"
+            >
+              נסו שוב
+            </button>
+          </div>
+        ) : (
+          <>
+            <main className="mx-auto max-w-lg px-4 pt-4 pb-28">{renderTab()}</main>
+            <BottomNav tab={tab} setTab={setTab} />
+            {adding.open && <AddExpense editing={adding.editing} onClose={closeAdd} onSaved={goHome} />}
+          </>
+        )}
+      </div>
+    </AppContext.Provider>
+  );
+}

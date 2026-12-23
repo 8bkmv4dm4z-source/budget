@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+device-keys.json
+*.local
+.DS_Store

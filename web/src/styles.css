@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Hebrew',
+    sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* שדות תאריך-שעה נשארים LTR גם ב-RTL */
+input[type='datetime-local'],
+input[type='date'],
+input[type='number'] {
+  direction: ltr;
+  text-align: right;
+}
+
+/* מסתיר חץ של number input (מקלדת ספרות בעברית) */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Bottom safe area לאייפון */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
