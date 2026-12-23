@@ -41,41 +41,90 @@ flowchart LR
 
 ---
 
-## הקמה מחדש (פעם אחת, מהמחשב)
+## התקנה בעזרת AI (הדרך המומלצת)
 
-### דרישות
+יש מוצר קיים שקל העתקה — אפשר לבקש מכל עוזר AI עם גישה למסוף (Claude, ChatGPT עם Code Interpreter מוגבל, OpenCode, Cursor וכו') לעשות את ההתקנה בשבילכם. פתחו את הפרומט הבא, הדביקו לעוזר יחד עם הקוד של הריפו, ולכו אחריו:
 
-- Node.js 20+
-- חשבון Cloudflare חינמי
-- `npx wrangler login` (יוביל לפתיחת דפדפן לאימות)
+```text
+Install and deploy the "budget" app from this repository for me.
 
-### שלבים
+What it is: a Hebrew RTL budgeting PWA for couples/roommates — a Cloudflare Worker
+(TypeScript) with a D1 (SQLite) database, plus a React/Vite frontend served as static
+assets. The README.md in the repo root has the manual instructions; follow them.
 
-```bash
-# 1. התקנת תלויות
-npm install
+Do these steps in order, showing me the output of each and pausing when I need to act:
 
-# 2. יצירת בסיס D1 (העתיקו את ה-database_id שהפלט מחזיר)
-npx wrangler d1 create budget
+1. Check Node.js 20+ is installed (node -v). If not, install it first.
+2. Run `npm install`.
+3. Run `npx wrangler login`. This opens a browser — tell me to finish the Cloudflare
+   login and wait until it reports success. (If already logged in, it will say so.)
+4. Run `npx wrangler d1 create budget`. Copy the returned `database_id` from the output.
+5. Edit `wrangler.jsonc`: paste that value into d1_databases[0].database_id, replacing
+   the placeholder. Also change the top-level `name` if I gave you a different worker name.
+6. Run `npm run db:migrate:remote` to create the tables.
+7. Ask me if I want to seed users and a budget now. If yes:
+   `node scripts/seed.mjs --remote --users "Name1,Name2" --budget 3000`
+   (I can also create users later from inside the app — that's fine.)
+   If keys are generated, they are written to device-keys.json — tell me the path,
+   but do NOT print the key values in the chat.
+8. Run `npm run deploy` and report the final worker URL
+   (https://<name>.<your-subdomain>.workers.dev).
+9. Verify: `curl https://<your-url>/api/state` should return JSON.
 
-# 3. הדבקת ה-database_id אל wrangler.jsonc תחת d1_databases[0].database_id
-
-# 4. הרצת המיגרציות על ה-D1 המרוחק
-npm run db:migrate:remote
-
-# 5. (אופציונלי) seed ראשוני – משתמשים + מפתחות + תקציב ברירת מחדל
-#    המפתחות נכתבים ל-device-keys.json (gitignored).
-#    אפשר גם לוותר על שלב זה וליצור משתמשים מהאפליקציה בהמשך.
-node scripts/seed.mjs --remote --users "שם1,שם2" --budget 3000
-
-# 6. פריסה
-npm run deploy
+After it's live, explain to me:
+- Open the URL in Safari on my iPhone → Share → Add to Home Screen to install the app.
+- In the app: Settings → Users → add each user → press the key button → copy the
+  device key. It is shown ONCE; only its SHA-256 hash is stored on the server.
+- To get Apple Pay transactions automatically, set up the iOS Shortcut described in
+  the README: replace the placeholder Bearer key with my device key and replace the
+  worker URL with my deployed URL, then enable the shortcut permissions.
 ```
 
-`wrangler.jsonc` גם מגדיר את `name` ה־Worker – שנו לשם שתרצו (ה־URL יהיה
-`https://<name>.<your-subdomain>.workers.dev`).
+---
 
-### פיתוח מקומי
+## התקנה ידנית (פעם אחת, מהמחשב)
+
+### מה צריך beforehand
+
+- מחשב עם **Node.js 20+** (לבדוק: `node -v`)
+- **חשבון Cloudflare חינמי** – אם אין, נרשמים בחינם ב־dash.cloudflare.com/sign-up
+- כ־5 דקות
+
+### שלב אחרי שלב
+
+1. **הורידו את הקוד** – כפתור ירוק `Code` ב־GitHub ← Download ZIP, או `git clone`
+2. **התקינו תלויות** – בתיקיית הפרויקט:
+   ```bash
+   npm install
+   ```
+3. **התחברו ל־Cloudflare** – ייפתח דפדפן, מתחברים עם החשבון ומאשרים:
+   ```bash
+   npx wrangler login
+   ```
+4. **צרו בסיס נתונים** – הפקודה מחזירה שורה עם `database_id`:
+   ```bash
+   npx wrangler d1 create budget
+   ```
+5. **הדביקו את ה־database_id** – פתחו את `wrangler.jsonc` והחליפו את
+   `PUT_YOUR_D1_DATABASE_ID_HERE` בערך שקיבלתם.
+   (אופציונלי: שנו את `name` בראש הקובץ לשם שתרצו – זה יהיה שם ה־URL של האפליקציה.)
+6. **צרו את הטבלאות** –
+   ```bash
+   npm run db:migrate:remote
+   ```
+7. **פרסו** – בסוף הפלט יופיע הכתובת של האפליקציה שלכם:
+   ```bash
+   npm run deploy
+   ```
+8. **פתחו את ה־URL באייפון** והתקינו למסך הבית (ראו "התקנת האפליקציה" למטה)
+9. **צרו משתמשים ומפתחות מתוך האפליקציה** – הגדרות ← משתמשים (הסעיף הבא)
+
+> שלב אופציונלי במקום 8: ניתן גם לזרוע משתמשים ותקציב מהטרמינל –
+> `node scripts/seed.mjs --remote --users "שם1,שם2" --budget 3000`
+> המפתחות נכתבים ל־`device-keys.json` (לא נכנס ל־Git). אפשר גם לוותר על כך
+> וליצור משתמשים מהאפליקציה בהמשך.
+
+### פיתוח מקומי (אופציונלי)
 
 ```bash
 npm run db:migrate:local   # מיגרציות על D1 מקומי
@@ -180,24 +229,22 @@ available_today = allowed(today) − spent_total
 
 ---
 
-## English quick start
+## English
 
 A Hebrew RTL budgeting PWA for couples/roommates with a cumulative daily budget engine,
 deployed as a Cloudflare Worker + D1, with iOS Shortcuts integration for automatic Apple Pay
 expense ingestion.
 
-```bash
-npm install
-npx wrangler d1 create budget     # paste the database_id into wrangler.jsonc
-npm run db:migrate:remote
-node scripts/seed.mjs --remote --users "Alice,Bob" --budget 3000   # optional
-npm run deploy
-```
+**Easiest path:** copy the English prompt in the "התקנה בעזרת AI" section above into your AI
+assistant of choice and let it install everything for you.
 
-- Manage users and generate device keys **from the app itself** (Settings → Users). Only the
-  SHA-256 hash is ever sent to the server.
+Manual path (summary): `npm install` → `npx wrangler login` → `npx wrangler d1 create budget`
+(paste the `database_id` into `wrangler.jsonc`) → `npm run db:migrate:remote` →
+`npm run deploy`. Then create users and device keys **from the app itself**
+(Settings → Users) — only the SHA-256 hash is ever sent to the server.
+
 - `npm test` runs 41 unit tests covering the budget engine, money math and date logic.
-- Full setup, Shortcuts automations and API docs are in Hebrew above.
+- Full setup, Shortcuts guide and API docs are in Hebrew above.
 
 ## רישיון
 
