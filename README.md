@@ -43,48 +43,60 @@ flowchart LR
 
 ## התקנה בעזרת AI (הדרך המומלצת)
 
-יש מוצר קיים שקל העתקה — אפשר לבקש מכל עוזר AI עם גישה למסוף (Claude, ChatGPT עם Code Interpreter מוגבל, OpenCode, Cursor וכו') לעשות את ההתקנה בשבילכם. פתחו את הפרומט הבא, הדביקו לעוזר יחד עם הקוד של הריפו, ולכו אחריו:
+במקום לעבור על המדריך הידני, אפשר פשוט להעתיק את הפרומט כאן ולהדביק אותו לכל אייגנט AI
+עם גישה למסוף (Claude, ChatGPT, OpenCode, Cursor וכו'). הפרומט כולל את לינק הריפו ואת
+כל השלבים – האייגנט ישאל אתכם רק כשיצטרך משהו (חיבור לחשבון Cloudflare, שמות משתמשים).
 
 ```text
-Install and deploy the "budget" app from this repository for me.
+Please install and deploy the "budget" app for me, end to end.
+
+Repository: https://github.com/benyairnoam-lang/budget
 
 What it is: a Hebrew RTL budgeting PWA for couples/roommates — a Cloudflare Worker
-(TypeScript) with a D1 (SQLite) database, plus a React/Vite frontend served as static
-assets. The README.md in the repo root has the manual instructions; follow them.
+(TypeScript) backed by a D1 (SQLite) database, with a React/Vite frontend served as
+static assets. A README.md in the repo root documents everything; use it as reference.
 
-Do these steps in order, showing me the output of each and pausing when I need to act:
+Do the following in order. Show me the output of each step and pause whenever you
+need me to do something (logins, choices, confirmations):
 
-1. Check Node.js 20+ is installed (node -v). If not, install it first.
-2. Run `npm install`.
-3. Run `npx wrangler login`. This opens a browser — tell me to finish the Cloudflare
-   login and wait until it reports success. (If already logged in, it will say so.)
-4. Run `npx wrangler d1 create budget`. Copy the returned `database_id` from the output.
-5. Edit `wrangler.jsonc`: paste that value into d1_databases[0].database_id, replacing
-   the placeholder. Also change the top-level `name` if I gave you a different worker name.
-6. Run `npm run db:migrate:remote` to create the tables.
-7. Ask me if I want to seed users and a budget now. If yes:
+1. Clone the repo: git clone https://github.com/benyairnoam-lang/budget.git
+   and cd into it.
+2. Check Node.js 20+ is installed (node -v). If it is missing, install it first.
+3. Run `npm install`.
+4. Run `npx wrangler login`. It opens a browser — I need to log in to my (free)
+   Cloudflare account there. Wait until it reports success before continuing.
+   If I don't have an account yet, walk me through signing up at
+   https://dash.cloudflare.com/sign-up.
+5. Run `npx wrangler d1 create budget` and copy the returned `database_id`.
+6. Edit wrangler.jsonc: replace the placeholder in d1_databases[0].database_id with
+   that value. Ask me if I want a custom worker name and change the top-level `name`
+   accordingly (it becomes the app URL).
+7. Run `npm run db:migrate:remote` to create the tables.
+8. Ask me for the user names and the budget amount for the period, then run:
    `node scripts/seed.mjs --remote --users "Name1,Name2" --budget 3000`
-   (I can also create users later from inside the app — that's fine.)
-   If keys are generated, they are written to device-keys.json — tell me the path,
-   but do NOT print the key values in the chat.
-8. Run `npm run deploy` and report the final worker URL
+   (substituting my answers). If I prefer, skip seeding — I can create users later
+   from inside the app. If keys are written to device-keys.json, tell me the file
+   path but NEVER print the key values in the chat.
+9. Run `npm run deploy` and tell me the final app URL
    (https://<name>.<your-subdomain>.workers.dev).
-9. Verify: `curl https://<your-url>/api/state` should return JSON.
+10. Verify it works: `curl https://<your-url>/api/state` should return JSON.
 
-After it's live, explain to me:
-- Open the URL in Safari on my iPhone → Share → Add to Home Screen to install the app.
+After it is live, guide me through the rest:
+- On my iPhone: open the URL in Safari → Share → Add to Home Screen to install the PWA.
 - In the app: Settings → Users → add each user → press the key button → copy the
-  device key. It is shown ONCE; only its SHA-256 hash is stored on the server.
-- To get Apple Pay transactions automatically, set up the iOS Shortcut described in
-  the README: replace the placeholder Bearer key with my device key and replace the
-  worker URL with my deployed URL, then enable the shortcut permissions.
+  device key immediately (it is shown ONCE; the server only stores its SHA-256 hash).
+- For automatic Apple Pay ingestion: open the shared iOS Shortcut
+  (https://www.icloud.com/shortcuts/7144e724eded4cbea6daa47b4050ad77), edit it,
+  replace the Bearer placeholder with my device key and the worker URL with my
+  deployed URL, then enable the shortcut permissions (Run Immediately on,
+  Ask Before Running / Notify When Run off).
 ```
 
 ---
 
 ## התקנה ידנית (פעם אחת, מהמחשב)
 
-### מה צריך beforehand
+### מה צריך מראש
 
 - מחשב עם **Node.js 20+** (לבדוק: `node -v`)
 - **חשבון Cloudflare חינמי** – אם אין, נרשמים בחינם ב־dash.cloudflare.com/sign-up
@@ -228,23 +240,6 @@ available_today = allowed(today) − spent_total
 בלי עיגולים ש"מחליקים" אגורות – כל החישובים בשקלות־אגורות שלמות.
 
 ---
-
-## English
-
-A Hebrew RTL budgeting PWA for couples/roommates with a cumulative daily budget engine,
-deployed as a Cloudflare Worker + D1, with iOS Shortcuts integration for automatic Apple Pay
-expense ingestion.
-
-**Easiest path:** copy the English prompt in the "התקנה בעזרת AI" section above into your AI
-assistant of choice and let it install everything for you.
-
-Manual path (summary): `npm install` → `npx wrangler login` → `npx wrangler d1 create budget`
-(paste the `database_id` into `wrangler.jsonc`) → `npm run db:migrate:remote` →
-`npm run deploy`. Then create users and device keys **from the app itself**
-(Settings → Users) — only the SHA-256 hash is ever sent to the server.
-
-- `npm test` runs 41 unit tests covering the budget engine, money math and date logic.
-- Full setup, Shortcuts guide and API docs are in Hebrew above.
 
 ## רישיון
 
