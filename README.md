@@ -121,7 +121,7 @@ npm test                   # 41 טסטים (מנוע תקציב, כסף, תאר�
 
 | אוטומציה | קישור |
 |---|---|
-| קליטת עסקאות | <https://www.icloud.com/shortcuts/efe93584054c41b69329e742b7634338> |
+| קליטת עסקאות | <https://www.icloud.com/shortcuts/7144e724eded4cbea6daa47b4050ad77> |
 
 **התקנה:** פתחו את הקישור ← **Get Shortcut** ← בקיצורים שנפתח, ערכו:
 
@@ -129,6 +129,9 @@ npm test                   # 41 טסטים (מנוע תקציב, כסף, תאר�
    `Authorization: Bearer PUT_YOUR_KEY_HERE` ← הציבו את המפתח שלכם במקום ה־placeholder
 2. החליפו את ה־URL של ה־Worker ב־URL של הפריסה שלכם
 3. שמרו
+4. **הפעילו את ההרשאות** – בפעם הראשונה שהשורטקארט פועל, iOS יבקש אישור שליחת
+   רשת/GET-POST; אישרו. אם השורטקארט משולב אוטומציה, ודאו שהיא מופעלת:
+   **Run Immediately** מופעל ו־**Ask Before Running / Notify When Run** כבוי.
 
 ### קליטת Apple Pay אוטומטית
 
