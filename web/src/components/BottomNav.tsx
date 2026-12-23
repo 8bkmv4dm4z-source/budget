@@ -15,7 +15,7 @@ export default function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) 
   return (
     <nav
       aria-label="ניווט ראשי"
-      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur"
+      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card"
     >
       <div className="mx-auto grid w-full max-w-lg grid-cols-6">
         {tabs.map((t) => {

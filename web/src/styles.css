@@ -86,6 +86,11 @@ input[type='number']::-webkit-outer-spin-button {
   padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }
 
+/* ריפוד עליון מעל ה-Dynamic Island / שורת המצב (viewport-fit=cover) */
+.pt-safe {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
 /* ספרות טבולריות בסכומים – לא קופצות בעת שינוי */
 .num {
   font-variant-numeric: tabular-nums;

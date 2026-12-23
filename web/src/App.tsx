@@ -130,7 +130,7 @@ export default function App() {
     >
       <div dir="rtl" className="min-h-dvh bg-background text-foreground">
         {loading ? (
-          <div className="mx-auto w-full max-w-lg px-4 pt-4" aria-label="טוען" role="status">
+          <div className="pt-safe mx-auto w-full max-w-lg px-4" aria-label="טוען" role="status">
             <Skeleton className="h-11 w-40" />
             <Skeleton className="mt-4 h-48 w-full" />
             <Skeleton className="mt-4 h-40 w-full" />
@@ -152,7 +152,7 @@ export default function App() {
           </div>
         ) : (
           <>
-            <main className="mx-auto w-full max-w-lg px-4 pt-4 pb-28 sm:max-w-2xl">{renderTab()}</main>
+            <main className="pt-safe mx-auto w-full max-w-lg px-4 pb-28 sm:max-w-2xl">{renderTab()}</main>
             <BottomNav tab={tab} setTab={setTab} />
             {adding.open && <AddExpense editing={adding.editing} onClose={closeAdd} onSaved={goHome} />}
           </>
