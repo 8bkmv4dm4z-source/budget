@@ -30,7 +30,6 @@
 ```mermaid
 flowchart LR
     A[iPhone · Quick Shortcuts] -->|POST /api/transactions<br/>Bearer device key| W[Cloudflare Worker]
-    M[Morning automation] -->|GET /api/notification| W
     P[PWA בדפדפן] -->|REST API| W
     W --> D[(Cloudflare D1)]
     W --> S[Static Assets<br/>web/dist]
@@ -115,24 +114,23 @@ npm test                   # 41 טסטים (מנוע תקציב, כסף, תאר�
 
 ## אוטומציות iOS Shortcuts
 
-שתי האוטומציות תלויות במפתח מכשיר. העותקים המשותפים שמוצעים כאן **מכילים placeholder
-במקום מפתח** – אחרי הייצוא חייבים להחליף אותו במפתח שלכם.
+קליטת העסקאות תלויה במפתח מכשיר. העותק המשותף שמוצע כאן **מכיל placeholder במקום מפתח** –
+אחרי הייצוא חייבים להחליף אותו במפתח שלכם.
 
-### עותקים משותפים (iCloud)
+### עותק משותף (iCloud)
 
 | אוטומציה | קישור |
 |---|---|
 | קליטת עסקאות | <https://www.icloud.com/shortcuts/efe93584054c41b69329e742b7634338> |
-| התראת בוקר | <https://www.icloud.com/shortcuts/efe93584054c41b69329e742b7634338> |
 
 **התקנה:** פתחו את הקישור ← **Get Shortcut** ← בקיצורים שנפתח, ערכו:
 
-1. ב־**Get Contents of URL** (או `POST`/`GET` – תלוי אוטומציה) החליפו את ה־header:
+1. ב־**Get Contents of URL** החליפו את ה־header:
    `Authorization: Bearer PUT_YOUR_KEY_HERE` ← הציבו את המפתח שלכם במקום ה־placeholder
 2. החליפו את ה־URL של ה־Worker ב־URL של הפריסה שלכם
 3. שמרו
 
-### א. קליטת Apple Pay אוטומטית
+### קליטת Apple Pay אוטומטית
 
 Quick Shortcuts שולח כל עסקת Apple Pay חדשה ל־Worker:
 
@@ -152,18 +150,6 @@ Content-Type: application/json
 
 השרת מסווג את בית העסק אוטומטית (ולומד מסיווגים ידניים), מייחס את העסקה למשתמש
 שברשות המפתח, ומונע כפילויות.
-
-### ב. התראת בוקר (8:00)
-
-אוטומציה שמופעלת בשעה קבועה ובודקת את המצב העדכני:
-
-1. **Shortcuts ← Automation ← New Automation ← Time of Day** – 08:00, יומי
-2. Action: **Get Contents of URL**:
-   `GET https://<your-worker>/api/notification` עם header
-   `Authorization: Bearer <YOUR_DEVICE_KEY>`
-3. Action: **Show Notification** – ב־body הדביקו את המשתנה `Shortcut Input` (השרת מחזיר
-   טקסט עברית מוכן: זמין היום, יתרה לתקופה, אחוז ניצול, ימים שנותרו)
-4. כבו **Notify When Run**, הפעילו **Run Immediately**
 
 ---
 
@@ -195,7 +181,7 @@ available_today = allowed(today) − spent_total
 
 A Hebrew RTL budgeting PWA for couples/roommates with a cumulative daily budget engine,
 deployed as a Cloudflare Worker + D1, with iOS Shortcuts integration for automatic Apple Pay
-expense ingestion and a morning notification.
+expense ingestion.
 
 ```bash
 npm install

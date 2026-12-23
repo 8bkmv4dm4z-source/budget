@@ -74,11 +74,6 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return handleState(env, db);
   }
 
-  // ---- התראת בוקר לאוטומציית Shortcuts (מפתח מכשיר) ----
-  if (p === '/api/notification' && method === 'GET') {
-    return handleNotification(req, env);
-  }
-
   // ---- משתמשים ----
   if (p === '/api/users' && method === 'GET') {
     const rows = await db
@@ -210,66 +205,6 @@ async function handleIngest(req: Request, env: Env, db: ReturnType<typeof drizzl
   }
 
   return json({ ok: true, id }, 201);
-}
-
-// ================= התראת בוקר =================
-
-/** פורמט תצוגה: אגורות -> "1,234.5" עם ₪ */
-function ils(agorot: number): string {
-  const neg = agorot < 0;
-  const abs = Math.abs(agorot);
-  const shekalim = Math.floor(abs / 100);
-  const agorotPart = abs % 100;
-  const num = shekalim.toLocaleString('en-US') + (agorotPart ? '.' + String(agorotPart).padStart(2, '0') : '');
-  return (neg ? '-' : '') + '₪' + num;
-}
-
-/**
- * GET /api/notification — טקסט מוכן להצגה בהתראה של iOS.
- * מוגן במפתח מכשיר; מחזיר text/plain כדי שה Shortcut יציג את הגוף כמות שהוא.
- */
-async function handleNotification(req: Request, env: Env) {
-  const auth = await authenticateDevice(req, env.DB);
-  if (!auth.ok) return json({ error: auth.error }, 401);
-
-  const today = todayIsrael();
-  const row = await env.DB
-    .prepare('SELECT * FROM budgets ORDER BY start_date DESC, created_at DESC LIMIT 1')
-    .first<BudgetRowRaw>();
-
-  if (!row) {
-    return textResponse('אין תקציב פעיל — הגדירו תקציב באפליקציה');
-  }
-
-  const period: BudgetPeriod = { totalAgorot: row.total_agorot, startDate: row.start_date, endDate: row.end_date };
-  const exps = await getPeriodExpenses(env.DB, period);
-  const s = computeBudgetState(period, exps, today);
-
-  // שם המשתמש לפי המפתח + ההוצאה שלו מתחילת התקופה
-  const me = await env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(auth.userId).first<{ name: string }>();
-  const mine = await env.DB
-    .prepare(
-      `SELECT COALESCE(SUM(CASE WHEN type = 'charge' THEN amount_agorot ELSE -amount_agorot END), 0) AS net
-       FROM transactions WHERE user_id = ? AND occurred_date >= ? AND occurred_date <= ?`,
-    )
-    .bind(auth.userId, period.startDate, period.endDate)
-    .first<{ net: number }>();
-
-  const spentPct = Math.round((Math.max(0, s.spentAgorot) / Math.max(1, s.totalAgorot)) * 100);
-  const lines = [
-    `בוקר טוב ${me?.name ?? ''}! 💰`,
-    `זמין היום: ${ils(s.availableAgorot)}`,
-    `יתרה לתקופה: ${ils(s.totalAgorot - s.spentAgorot)} מתוך ${ils(s.totalAgorot)}`,
-    `נוצלו ${spentPct}% · נותרו ${s.daysLeft} ימים`,
-    `ההוצאה שלך בתקופה: ${ils(mine?.net ?? 0)}`,
-  ];
-  return textResponse(lines.join('\n'));
-}
-
-function textResponse(body: string): Response {
-  return new Response(body, {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
-  });
 }
 
 // ================= ניהול משתמשים מהאפליקציה =================
