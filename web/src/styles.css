@@ -82,13 +82,14 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
 }
 
+/* ריפוד תחתון מעל אינדיקטור הבית – מופחת ב־16px כדי שהשורה תישאר נמוכה */
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+  padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 16px));
 }
 
 /* ריפוד עליון מעל ה-Dynamic Island / שורת המצב (viewport-fit=cover) */
 .pt-safe {
-  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-top: max(2.5rem, calc(env(safe-area-inset-top) + 0.5rem));
 }
 
 /* ספרות טבולריות בסכומים – לא קופצות בעת שינוי */
